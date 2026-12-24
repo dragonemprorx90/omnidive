@@ -1,4 +1,4 @@
-// Modified by the Stardive project (2026) from OpenMinis/iCTRL: adds `tap_points` and `type.check_existing`.
+// Modified by the Stardive project (2026) from OpenMinis/iCTRL: adds `tap_points`, `type.check_existing` and `page_source.scroll_position`.
 // Every change to this file is described in vendor/VENDORED.md.
 
 import XCTest
@@ -4292,7 +4292,7 @@ class ActionHandler {
             // Another walk of the app; skipped while its tree is slow.
             // And within 10s of a launch: the app is still starting, and each
             // extra walk can cost several times the read itself.
-            "scroll_position": (inspectedBundleId.map { isSlowTree($0) || justLaunched($0)
+            "scroll_position": !cmd.scrollPosition ? .null : (inspectedBundleId.map { isSlowTree($0) || justLaunched($0)
                 || (scrollPositionCost[$0].map { nowMonotonic - $0.at < 120 && $0.s > 0.8 } ?? false) } == true
                 ? nil : timedLap("scroll_position") { () -> [String: JSONValue]? in
                     let t = nowMonotonic

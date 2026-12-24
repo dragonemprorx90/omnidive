@@ -390,7 +390,7 @@ public actor AgentLoop {
         }
     }
 
-    /// Opens Control Center or the notifications, with the finger from the corner to the middle.
+    /// Opens Control Center or the notifications, with the finger from the top edge.
     private func pullDown(fromRight: Bool, heard: String) {
         assignment = nil
         emit(.acting(.open(app: fromRight ? "Control Center" : "Notifications"), detail: heard))
@@ -406,7 +406,9 @@ public actor AgentLoop {
             }
             guard let size = screenSize else { return }
             let x = size.width * (fromRight ? 0.93 : 0.5)
-            await performLocal(.drag(x: x, y: 2, toX: x, toY: size.height * 0.45))
+            // Measured on an iPhone XR: a longer pull flips Control Center to its next page, and a
+            // shorter one lets the notifications spring back.
+            await performLocal(.drag(x: x, y: 2, toX: x, toY: size.height * (fromRight ? 0.25 : 0.7)))
         } catch {
             guard !Task.isCancelled, let failure = error as? TaskFailure else { return }
             emit(.failed(failure))

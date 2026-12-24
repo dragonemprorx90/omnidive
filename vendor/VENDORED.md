@@ -56,6 +56,15 @@ fallback, `clear` and `submit` are unchanged.
 defaults it to true, and `iCTRLUITests/ActionHandler.swift` gates the lookup. Update both
 Stardive and the runner: older runners ignore the option and still perform the query.
 
+## `page_source` without the scroll position
+
+Stardive sends `scroll_position: false`. Working out where a list stands walks the whole
+accessibility tree a second time: 0.37 s of a 1.2 s read of the Home Screen on an iPhone XR
+(iOS 18.7). Stardive doesn't use it. Older runners ignore the option.
+
+`iCTRLKit/RPCMethod.swift` advertises it, `iCTRLUITests/ActionCommand.swift` defaults it to
+true, and `iCTRLUITests/ActionHandler.swift` gates the walk.
+
 ## Signed builds
 
 Xcode can select a provisioning profile that disappears before it gets embedded in the

@@ -17,6 +17,16 @@
       "category": "utilities",
       "versions": [
         {
+          "version": "1.5.1",
+          "buildVersion": "29",
+          "date": "2026-12-24T03:52:15Z",
+          "localizedDescription": "Checked on a real iPhone XR: Control Center opens on its main page every time, notifications stay open, and the guide no longer uses Settings links that iOS 18 ignores. Ready for a faster runner that reads the screen once instead of twice.",
+          "downloadURL": "https://github.com/dragonemprorx90/omnidive/releases/download/v1.5.1/OmniDive.ipa",
+          "size": 12017855,
+          "sha256": "11eb68641a30442f8994fb104f9c86bbb133fa138ddd676cbaf713b3712d5e34",
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "1.5.0",
           "buildVersion": "28",
           "date": "2026-12-24T03:03:22Z",

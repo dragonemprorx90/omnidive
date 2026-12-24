@@ -1,4 +1,4 @@
-// Modified by the Stardive project (2026) from OpenMinis/iCTRL: adds the `check_existing` typing option.
+// Modified by the Stardive project (2026) from OpenMinis/iCTRL: adds the `check_existing` typing option and `page_source`'s `scroll_position`.
 // Every change to this file is described in vendor/VENDORED.md.
 
 import Foundation
@@ -40,6 +40,7 @@ struct ActionCommand {
     var filterText: String?
     var includeOverlays: Bool?
     var visibleOnly: Bool?
+    let scrollPosition: Bool
     var maxChildren: Int?
     // screenshot encoding
     var format: String?
@@ -95,6 +96,7 @@ struct ActionCommand {
         self.maxDepth = params?["max_depth"]?.intValue
         self.maxElements = params?["max_elements"]?.intValue
         self.visibleOnly = params?["visible_only"]?.boolValue
+        self.scrollPosition = params?["scroll_position"]?.boolValue ?? true
         self.maxChildren = params?["max_children"]?.intValue
         // filter can be a nested object {type,label,text} or top-level keys.
         let filter = params?["filter"]?.objectValue

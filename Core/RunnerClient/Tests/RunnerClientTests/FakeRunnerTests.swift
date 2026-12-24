@@ -270,7 +270,7 @@ final class FakeRunnerTests: XCTestCase {
         try await client.perform(.tap(element: 2), decidedFrom: seen)
         try await client.perform(taps: [.tap(element: 3), .tapPoint(x: 398, y: 138)], decidedFrom: seen)
         XCTAssertEqual(runner.calls, [
-            .init("page_source", ["visible_only": true]),
+            .init("page_source", ["visible_only": true, "scroll_position": false]),
             .init("tap_points", tapPoints([398, 138])),
             .init("tap_points", tapPoints([388, 904], [398, 138])),
         ])
@@ -332,7 +332,7 @@ final class FakeRunnerTests: XCTestCase {
         XCTAssertTrue(seen.keyboardVisible)
         XCTAssertGreaterThanOrEqual(seen.capturedAt, sentAfter)
         XCTAssertEqual(runner.calls.sorted { $0.method < $1.method }, [
-            .init("page_source", ["visible_only": true]),
+            .init("page_source", ["visible_only": true, "scroll_position": false]),
             .init("screenshot", ["format": "jpeg", "scale": 1, "quality": 0.5]),
         ])
     }

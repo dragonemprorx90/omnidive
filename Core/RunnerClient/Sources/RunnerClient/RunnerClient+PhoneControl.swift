@@ -8,14 +8,14 @@ extension RunnerClient: PhoneControl {
     /// were sent. When the runner refuses the tree twice, the look is `unreadable` and has only the image.
     public func observe(includeImage: Bool) async throws -> Observation {
         let sentAt = Date()
-        async let page = call("page_source", ["visible_only": true])
+        async let page = call("page_source", Self.visibleTree)
         let image = includeImage ? try await screenshot() : nil
         var tree: [String: JSONValue]
         do {
             do { tree = try await page } catch RunnerError.rpc {
                 // An app that is just opening, or moves all the time, can refuse to be read.
                 try await Task.sleep(for: .milliseconds(400))
-                tree = try await call("page_source", ["visible_only": true])
+                tree = try await call("page_source", Self.visibleTree)
             }
         } catch RunnerError.rpc {
             // Enough to answer a question. The next look tries again.
@@ -29,7 +29,7 @@ extension RunnerClient: PhoneControl {
         if tree["tree_growth"]?.boolValue == true, tree["source"]?.stringValue == "",
            let app = tree["bundle_id"]?.stringValue, !app.isEmpty {
             try Task.checkCancellation()
-            let controls = try await call("page_source", ["visible_only": true, "max_children": 201, "max_depth": 18])
+            let controls = try await call("page_source", Self.visibleTree.merging(["max_children": 201, "max_depth": 18]) { $1 })
             guard controls["bundle_id"]?.stringValue == app else {
                 throw RunnerError.invalidResponse("The app changed while reading controls.")
             }
@@ -53,6 +53,10 @@ extension RunnerClient: PhoneControl {
             keyboardVisible: tree["keyboard"]?["visible"]?.boolValue ?? nodes.contains { $0.kind == "Keyboard" },
             capturedAt: sentAt)
     }
+
+    /// Where a list stands is not used here, and working it out reads the whole screen a second
+    /// time: 0.37 s of a 1.2 s read on an iPhone XR. Runners without the option ignore it.
+    static let visibleTree: [String: JSONValue] = ["visible_only": true, "scroll_position": false]
 
     /// Sends one action and returns as soon as the runner has performed it. Every gesture passes
     /// `settle: false`: the agent loop decides when the screen has settled.

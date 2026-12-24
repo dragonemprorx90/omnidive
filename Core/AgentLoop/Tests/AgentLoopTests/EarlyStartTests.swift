@@ -341,9 +341,19 @@ final class NamedAppTests: XCTestCase {
         guard case .drag(let x, let y, let toX, let toY)? = h.phone.performed.values.first else { return XCTFail() }
         XCTAssertEqual(x, toX)
         XCTAssertLessThan(y, 5)
-        XCTAssertGreaterThan(toY, 300)
+        // Further down, iOS flips to Control Center's next page.
+        XCTAssertEqual(toY, Screens.home.height * 0.25)
         XCTAssertGreaterThan(x, Screens.home.width * 0.85)
         XCTAssertEqual(h.model.requests.count, 0)
+    }
+
+    func testNotificationsArePulledFarEnoughToStay() async {
+        let h = harness(earlyStart: false)
+        await h.say("Show my notifications.")
+        await eventually("the drag") { h.phone.performed.count == 1 }
+        guard case .drag(let x, _, _, let toY)? = h.phone.performed.values.first else { return XCTFail() }
+        XCTAssertEqual(x, Screens.home.width * 0.5)
+        XCTAssertEqual(toY, Screens.home.height * 0.7)
     }
 }
 
