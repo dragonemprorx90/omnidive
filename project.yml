@@ -1,4 +1,4 @@
-# Modified by the OmniDive project (2026) from DanielOu1208/stardive.
+# Modified by the OmniDive and NanoDive projects (2026) from DanielOu1208/stardive.
 name: Stardive
 options:
   deploymentTarget:
@@ -15,6 +15,8 @@ packages:
     path: Core/AgentLoop
   SonioxSpeech:
     path: Core/SonioxSpeech
+  LiveCall:
+    path: Core/LiveCall
 # The signing team and the bundle prefix come from Config/Local.xcconfig, which is not tracked.
 configFiles:
   Debug: Config/Stardive.xcconfig
@@ -23,8 +25,8 @@ settings:
   base:
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.4.9"
-    CURRENT_PROJECT_VERSION: "27"
+    MARKETING_VERSION: "1.5.0"
+    CURRENT_PROJECT_VERSION: "28"
 targets:
   Stardive:
     type: application
@@ -37,6 +39,7 @@ targets:
       - package: ActionModels
       - package: AgentLoop
       - package: SonioxSpeech
+      - package: LiveCall
     info:
       path: App/Info.plist
       properties:
@@ -111,7 +114,7 @@ targets:
             Eye-baryon: {CFBundleIconFiles: [Eye-baryon60x60]}
         UILaunchScreen: {}
         NSCameraUsageDescription: OmniDive looks through the camera only while you turn it on, to answer questions about what it sees.
-        NSMicrophoneUsageDescription: OmniDive listens for your spoken instructions while a session is running.
+        NSMicrophoneUsageDescription: OmniDive listens for your spoken instructions while a session is running. Only if you choose ChatGPT Live does the sound go to OpenAI.
         NSSpeechRecognitionUsageDescription: OmniDive turns your speech into instructions on this iPhone.
         NSSupportsLiveActivities: true
         NSAppTransportSecurity:

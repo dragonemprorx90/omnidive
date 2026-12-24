@@ -96,13 +96,15 @@ final class FakeRunnerTests: XCTestCase {
     func testOpenLaunchesTheResultNamedExactlyLikeTheApp() async throws {
         let runner = try await FakeRunner { call in
             guard call.method == "resolve_app" else { return .result([:]) }
-            return .result(["apps": .array([["name": "Calculator Pro", "bundle_id": "com.example.pro"],
-                                            ["name": "calculator", "bundle_id": "com.apple.calculator"]])])
+            return .result(["apps": .array([["name": "Bakery Pro", "bundle_id": "com.example.pro"],
+                                            ["name": "bakery", "bundle_id": "com.example.bakery"]])])
         }
         defer { runner.stop() }
-        try await runner.client().perform(.open(app: "Calculator"), decidedFrom: calculator)
-        XCTAssertEqual(runner.calls, [.init("resolve_app", ["text": "Calculator"]),
-                                      .init("launch_app", ["bundle_id": "com.apple.calculator"])])
+        try await runner.client().perform(.open(app: "Bakery"), decidedFrom: calculator)
+        XCTAssertEqual(runner.calls, [.init("resolve_app", ["text": "Bakery"]),
+                                      .init("launch_app", ["bundle_id": "com.example.bakery"])])
+        try await runner.client().perform(.open(app: "WhatsApp"), decidedFrom: calculator)
+        XCTAssertEqual(runner.calls.dropFirst(2), [.init("launch_app", ["bundle_id": "net.whatsapp.WhatsApp"])], "known: no lookup")
     }
 
     func testOpenLaunchesTheFirstResultWhenNoneMatchesExactly() async throws {
@@ -112,7 +114,7 @@ final class FakeRunnerTests: XCTestCase {
                                             ["name": "Maps.me", "bundle_id": "com.mapswithme.full"]])])
         }
         defer { runner.stop() }
-        try await runner.client().perform(.open(app: "Maps"), decidedFrom: calculator)
+        try await runner.client().perform(.open(app: "Maps with a view"), decidedFrom: calculator)
         XCTAssertEqual(runner.calls.last, .init("launch_app", ["bundle_id": "com.google.Maps"]))
     }
 
@@ -133,7 +135,7 @@ final class FakeRunnerTests: XCTestCase {
         await assertThrows(RunnerError.phoneLocked) {
             try await runner.client().perform(.open(app: "Calculator"), decidedFrom: self.calculator)
         }
-        XCTAssertEqual(runner.calls.map(\.method), ["resolve_app", "launch_app", "is_locked"])
+        XCTAssertEqual(runner.calls.map(\.method), ["launch_app", "is_locked"])
     }
 
     func testAFailedLaunchOnAnUnlockedPhoneNamesTheApp() async throws {
@@ -484,5 +486,26 @@ final class FakeRunnerTests: XCTestCase {
         } catch {
             XCTAssertEqual(error as? E, expected, "\(error)", file: file, line: line)
         }
+    }
+}
+
+final class LiveRunnerCallTests: XCTestCase {
+    func testPicturesAndFingerPaths() async throws {
+        let runner = try await FakeRunner { call in
+            call.method == "screenshot" ? .result(["data": .string(Data([1, 2]).base64EncodedString())])
+                : .result(["message": "ok", "point_width": 414, "point_height": 896])
+        }
+        defer { runner.stop() }
+        let client = runner.client()
+        let picture = try await client.picture()
+        XCTAssertEqual(picture, Data([1, 2]))
+        try await client.trace([(10, 300), (10, 300), (200, 500)], seconds: 0.1 * 200)
+        let path = JSONValue.array([.object(["x": 10, "y": 300]), .object(["x": 10, "y": 300]), .object(["x": 200, "y": 500])])
+        let expected: [FakeRunner.Call] = [
+            .init("screenshot", ["format": "jpeg", "scale": 2, "quality": 0.5]),
+            .init("device_info"),
+            .init("drag", ["points": path, "duration": 10, "settle": false]),
+        ]
+        XCTAssertEqual(runner.calls, expected)
     }
 }

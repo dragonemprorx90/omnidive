@@ -17,6 +17,16 @@
       "category": "utilities",
       "versions": [
         {
+          "version": "1.5.0",
+          "buildVersion": "28",
+          "date": "2026-12-24T03:03:22Z",
+          "localizedDescription": "OmniDive and NanoDive are now one app under two names. Faster on older iPhones: the buttons are read once a step instead of up to three times. \"Open WhatsApp\" and \"open Control Center\" happen at once, without the AI. Hears the end of a sentence even when the iPhone is busy. A guide to iOS 18 and popular apps: 159 pages. A Speed page. Optional: ChatGPT Live.",
+          "downloadURL": "https://github.com/dragonemprorx90/omnidive/releases/download/v1.5.0/OmniDive.ipa",
+          "size": 12017550,
+          "sha256": "5dba04edd7de099ac2949072eb12c90c83300c25214f9c691e21bc68c5b383bd",
+          "minOSVersion": "18.0"
+        },
+        {
           "version": "1.4.9",
           "buildVersion": "27",
           "date": "2026-12-23T10:56:03Z",
@@ -171,7 +181,7 @@
         "entitlements": [],
         "privacy": {
           "NSCameraUsageDescription": "OmniDive looks through the camera only while you turn it on, to answer questions about what it sees.",
-          "NSMicrophoneUsageDescription": "OmniDive listens for your spoken instructions while a session is running.",
+          "NSMicrophoneUsageDescription": "OmniDive listens for your spoken instructions while a session is running. Only if you choose ChatGPT Live does the sound go to OpenAI.",
           "NSSpeechRecognitionUsageDescription": "OmniDive turns your speech into instructions on this iPhone."
         }
       }

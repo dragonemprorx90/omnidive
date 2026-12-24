@@ -488,7 +488,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>OmniDive looks through the camera only while you turn it on, to answer questions about what it sees.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>OmniDive listens for your spoken instructions while a session is running.</string>
+	<string>OmniDive listens for your spoken instructions while a session is running. Only if you choose ChatGPT Live does the sound go to OpenAI.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>OmniDive turns your speech into instructions on this iPhone.</string>
 	<key>NSSupportsLiveActivities</key>

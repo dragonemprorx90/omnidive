@@ -121,6 +121,11 @@ public actor AgentLoop {
     /// local command) settles before it looks.
     private static let unsettledWindow: TimeInterval = 1.5
     private static let tapFreshness: TimeInterval = 2
+    /// How old a look may be when a quick picture shows that the screen is still the same.
+    private static let sameScreenLifetime: TimeInterval = 12
+    /// The picture of the latest look, to see what an action changed.
+    private var lastPicture: Data?
+    private var screenSize: (width: Double, height: Double)?
 
     public init(
         phone: any PhoneControl,
@@ -244,6 +249,9 @@ public actor AgentLoop {
             return
         }
         guard LocalCommand(utterance: heard) == nil else { return }
+        // Nothing on the screen matters yet, and a look would keep the phone busy when the name comes.
+        if config.startsWhileSpeaking, config.opensNamedApps, assignment == nil || assignment?.endedAt != nil, KnownApps.isNaming(heard),
+           KnownApps.opening(heard, isFinished: false) == nil { return }
         if config.startsWhileSpeaking, Transcript.words(heard).count >= 2, !Demonstration.mayTeach(heard) {
             begin(heard, isSpoken: false, at: now)
             return
@@ -366,6 +374,10 @@ public actor AgentLoop {
             runOnPhone(.swipe(.up), heard: heard)
         case .scrollUp:
             runOnPhone(.swipe(.down), heard: heard)
+        case .controlCenter:
+            pullDown(fromRight: true, heard: heard)
+        case .notifications:
+            pullDown(fromRight: false, heard: heard)
         }
     }
 
@@ -375,6 +387,30 @@ public actor AgentLoop {
         emit(.acting(action, detail: heard))
         startWork {
             await self.performLocal(action)
+        }
+    }
+
+    /// Opens Control Center or the notifications, with the finger from the corner to the middle.
+    private func pullDown(fromRight: Bool, heard: String) {
+        assignment = nil
+        emit(.acting(.open(app: fromRight ? "Control Center" : "Notifications"), detail: heard))
+        startWork { await self.pullDownNow(fromRight: fromRight) }
+    }
+
+    private func pullDownNow(fromRight: Bool) async {
+        do {
+            _ = await collectGlance()
+            if screenSize == nil {
+                let look = try await onPhone { try await self.phone.observe(includeImage: false) }
+                screenSize = (look.width, look.height)
+            }
+            guard let size = screenSize else { return }
+            let x = size.width * (fromRight ? 0.93 : 0.5)
+            await performLocal(.drag(x: x, y: 2, toX: x, toY: size.height * 0.45))
+        } catch {
+            guard !Task.isCancelled, let failure = error as? TaskFailure else { return }
+            emit(.failed(failure))
+            await returnToListening()
         }
     }
 
@@ -439,10 +475,13 @@ public actor AgentLoop {
     /// Looks, asks and acts until the model says `done`. Throws `TaskFailure` for a failure and
     /// `CancellationError` when the turn was interrupted.
     private func pursue(_ turn: inout Turn) async throws {
+        if try await openNamedApp(&turn) { return }
         var observation = try await firstLook()
         var lookedAt = clock.now()
         while true {
             emit(.thinking(about: heard(in: turn)))
+            lastPicture = observation.jpeg
+            if observation.width > 0 { screenSize = (observation.width, observation.height) }
             let before = observation
             let performed = turn.metrics.actions
             let end = try await runBatch(decidedFrom: observation, turn: &turn)
@@ -465,7 +504,11 @@ public actor AgentLoop {
             case .askAgain where clock.now().timeIntervalSince(lookedAt) <= config.earlyLookLifetime:
                 continue
             case .askAgain, .lookAgain(afterTouching: false):
-                observation = try await onPhone { try await self.phone.observe(includeImage: true) }
+                if !observation.unreadable, observation.camera == nil, try await stillTheSame(observation) {
+                    observation.capturedAt = clock.now()
+                } else {
+                    observation = try await onPhone { try await self.phone.observe(includeImage: true) }
+                }
             case .lookAgain(afterTouching: true) where lastTouchDrewItsScreen:
                 observation = try await onPhone { try await self.phone.observe(includeImage: true) }
                 unsettledSince = nil
@@ -479,6 +522,36 @@ public actor AgentLoop {
             }
             lookedAt = clock.now()
         }
+    }
+
+    /// Opens an app the sentence starts by naming, without a look or the model, often before the sentence
+    /// is over. True when that was all of it. Otherwise the model goes on from the opened app.
+    private func openNamedApp(_ turn: inout Turn) async throws -> Bool {
+        guard config.opensNamedApps, let assignment, try owns(turn), assignment.earlier.isEmpty, assignment.history.isEmpty, assignment.shown == nil,
+              let app = KnownApps.opening(assignment.spoken, isFinished: assignment.isSpoken) else { return false }
+        let action = Action.open(app: app.name)
+        // A look still in flight is waited out: the phone does one thing at a time.
+        _ = await collectGlance()
+        try Task.checkCancellation()
+        emit(.acting(action, detail: heard(in: turn)))
+        do {
+            try await perform([action], decidedFrom: Observation(jpeg: nil, width: 0, height: 0, elements: []), turn: &turn)
+        } catch is AppNotOpened {
+            return false
+        }
+        while let now = self.assignment, try owns(turn) {
+            guard let rest = KnownApps.opening(now.spoken, isFinished: now.isSpoken), rest.name == app.name, rest.isAll else { return false }
+            if now.isSpoken { break }
+            try await nextSpeech()
+        }
+        noteSentenceEnd(in: &turn)
+        record(CompletedStep(action: .done(summary: "")), for: turn.assignmentID)
+        end(turn.assignmentID)
+        turn.isDone = true
+        let name = app.name.split(separator: " ").map(\.capitalized).joined(separator: " ")
+        remember("Opened \(name)", for: turn.assignmentID)
+        emit(.done("Opened \(name)."))
+        return true
     }
 
     /// Waits until the screen changes, without asking the model, and returns the look to ask it with.
@@ -547,8 +620,9 @@ public actor AgentLoop {
 
     /// Waits for the screen to stop changing and returns a look at it.
     private func settledLook() async throws -> Observation {
+        let before = lastPicture
         let look = try await onPhone {
-            try await self.config.settling.settledLook(phone: self.phone, clock: self.clock)
+            try await self.config.settling.settledLook(phone: self.phone, clock: self.clock, before: before)
         }
         unsettledSince = nil
         return look
@@ -798,9 +872,14 @@ public actor AgentLoop {
                         let unlisted = together.contains { step in
                             observation.point(of: step).map { observation.elements(atX: $0.x, y: $0.y).isEmpty } ?? false
                         }
-                        let fresh = try await onPhone { try await self.phone.observe(includeImage: unlisted) }
-                        guard (!openingPost || PostComposer.button(on: fresh) != nil),
-                              together.allSatisfy({ fresh.stillShows($0, from: observation) }) else {
+                        var places = together.compactMap { observation.point(of: $0) }
+                        if case .drag(_, _, let toX, let toY) = action { places.append((toX, toY)) }
+                        var holds = try await stillTheSame(observation, around: places)
+                        if !holds {
+                            let fresh = try await onPhone { try await self.phone.observe(includeImage: unlisted) }
+                            holds = (!openingPost || PostComposer.button(on: fresh) != nil) && together.allSatisfy({ fresh.stillShows($0, from: observation) })
+                        }
+                        guard holds else {
                             record(CompletedStep(action: action, outcome: "not tapped: target changed; choose from the new screen"),
                                    for: turn.assignmentID)
                             return .lookAgain(afterTouching: touchedPhone)
@@ -1081,8 +1160,19 @@ public actor AgentLoop {
             // Counted from when the look came back: a slow look (the Home Screen takes most of
             // a second) is no older than one made now would be.
             return glance.seen
+        } else if var seen = glance?.seen, seen.camera == nil, try await stillTheSame(seen) {
+            seen.capturedAt = now
+            return seen
         }
         return try await onPhone { try await self.phone.observe(includeImage: true) }
+    }
+
+    /// Whether the screen still looks as in `look`, told from a quick picture. `points` are the
+    /// places about to be touched, where nothing at all may have changed.
+    private func stillTheSame(_ look: Observation, around points: [(x: Double, y: Double)] = []) async throws -> Bool {
+        guard clock.now().timeIntervalSince(look.capturedAt) < Self.sameScreenLifetime, look.width > 0, look.height > 0,
+              let then = Glimpse(look.jpeg), let picture = try await onPhone({ try await self.phone.glimpse() }), let now = Glimpse(picture) else { return false }
+        return now.matches(then, around: points.map { ($0.x / look.width, $0.y / look.height) })
     }
 
     /// Takes the glance, if there is one, waiting for it to finish so that two requests to the

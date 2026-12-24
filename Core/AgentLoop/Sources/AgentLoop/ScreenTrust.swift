@@ -26,7 +26,7 @@ import StardiveProtocol
 /// rest of the batch, stops reading the model's reply, waits for the screen to settle, looks
 /// again and asks again. `say` and `done` touch nothing, so they are honoured at any level:
 /// `open "Maps"` followed by `done` completes in one model call.
-enum ScreenTrust: Equatable {
+public enum ScreenTrust: Equatable, Sendable {
     /// The screen is as the model saw it.
     case asObserved
     /// A text field has focus, but controls may have moved or been replaced.
@@ -35,7 +35,7 @@ enum ScreenTrust: Equatable {
     case unknown
 
     /// Whether a phone action written for the observed screen may still run.
-    func permits(_ action: Action) -> Bool {
+    public func permits(_ action: Action) -> Bool {
         switch (self, action) {
         case (.asObserved, _): true
         case (.focusOnly, .type), (.focusOnly, .enter): true
@@ -44,7 +44,7 @@ enum ScreenTrust: Equatable {
     }
 
     /// The trust left after `action`, which this trust permitted, was performed.
-    func after(_ action: Action, decidedFrom observation: Observation) -> ScreenTrust {
+    public func after(_ action: Action, decidedFrom observation: Observation) -> ScreenTrust {
         switch action {
         case .wait, .confirm, .say, .remember, .forget, .learn, .watch, .done:
             return self

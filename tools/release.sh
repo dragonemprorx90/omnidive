@@ -15,7 +15,7 @@ xcodebuild -quiet -project Stardive.xcodeproj -target Stardive -configuration Re
 P=$(mktemp -d); trap 'rm -r "$P"' EXIT
 mkdir -p "$P/Payload" dist
 cp -R build/Release-iphoneos/Stardive.app "$P/Payload/"
-cp LICENSE NOTICE "$P/Payload/Stardive.app/"
+cp LICENSE NOTICE docs/WebRTC-LICENSE.txt "$P/Payload/Stardive.app/"
 # The debug table names folders of this computer.
 xcrun strip -S "$P/Payload/Stardive.app/Stardive" "$P"/Payload/Stardive.app/PlugIns/*.appex/StardiveWidgets
 (cd "$P" && zip -qry OmniDive.ipa Payload && unzip -tq OmniDive.ipa)

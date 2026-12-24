@@ -53,7 +53,7 @@ final class ElementListSettlingTests: XCTestCase {
         XCTAssertEqual(phone.looks.values, [true, false], "one look and one read to confirm it")
         XCTAssertNotNil(look.jpeg)
         XCTAssertEqual(look.elements, b)
-        XCTAssertEqual(clock.now().timeIntervalSince(start), 0.15, accuracy: 0.001)
+        XCTAssertEqual(clock.now().timeIntervalSince(start), 0.05, accuracy: 0.001)
     }
 
     func testAScreenThatWasStillMovingIsLookedAtAgainOnceItSettles() async throws {

@@ -14,7 +14,8 @@ struct ActionModelPicker: View {
         NavigationStack {
             ThemedForm {
                 if !searching {
-                    preferences
+                    liveSection
+                    if session.actionChoice != .live { preferences }
                 }
                 if catalog.failed {
                     Button {
@@ -40,6 +41,39 @@ struct ActionModelPicker: View {
             .refreshable { await catalog.refresh() }
             .task { await catalog.refresh() }
             .disabled(!session.canConfigure)
+        }
+    }
+
+    private var liveSection: some View {
+        Section {
+            Button { choose(.live) } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "phone.and.waveform").foregroundStyle(.tint)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("ChatGPT Live").font(.body.weight(.medium))
+                        Text("One open call: it hears you and sees the screen").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if session.actionChoice == .live { checkmark }
+                }
+                .padding(.vertical, 4)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("live")
+            NavigationLink {
+                LiveAccountView()
+            } label: {
+                LabeledContent("ChatGPT account", value: session.liveAccount.signedIn ? "Signed in" : "Sign in")
+            }
+            .accessibilityIdentifier("live-account")
+            if session.actionChoice == .live {
+                Button("Go Back to Claude") { choose(session.standIn ?? .automatic) }
+            }
+        } header: {
+            Text("Live")
+        } footer: {
+            Text("Unofficial. Needs a ChatGPT plan with Skydive. The models below hear you as text instead, know every button by name, and cost only what you use.")
         }
     }
 

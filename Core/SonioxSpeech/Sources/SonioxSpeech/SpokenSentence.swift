@@ -57,7 +57,9 @@ public struct SpokenSentence {
 
     private static let unfinished: Set<String> = [
         "and", "or", "but", "so", "then", "because", "if", "when", "to", "the", "a", "an", "my", "your", "his", "her", "their", "for", "with",
-        "of", "from", "um", "uh", "like", "can", "could", "please", "musa", "و", "او", "ثم", "الى", "من", "في", "على",
+        "of", "from", "um", "uh", "like", "can", "could", "please", "musa",
+        // A verb still waits for its object.
+        "open", "launch", "call", "send", "text", "message", "search", "find", "play", "show", "tell", "set", "turn", "go", "make", "write", "type", "tap", "و", "او", "ثم", "الى", "من", "في", "على",
     ]
 }
 

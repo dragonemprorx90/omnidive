@@ -10,6 +10,8 @@ final class SessionLog: @unchecked Sendable {
     private var lines: [String] = []
     private var taps: [String] = []
     private let limit = 400
+    private var looked = 0.0, touched = 0.0
+    private var calls: [String] = []
     private let started = Date()
 
     func add(_ line: String) {
@@ -18,6 +20,20 @@ final class SessionLog: @unchecked Sendable {
         lines.append("\(stamp)  \(line)")
         if lines.count > limit { lines.removeFirst(lines.count - limit) }
         lock.unlock()
+    }
+
+    /// `call` names the kind of request only, never what it was about.
+    func addTime(looking: Double = 0, touching: Double = 0, call: String) {
+        lock.withLock {
+            looked += looking
+            touched += touching
+            calls = calls.suffix(39) + [String(format: "%@ %.1f", call, looking + touching)]
+        }
+    }
+
+    /// Seconds spent on the phone since the last call of this.
+    func takeTimes() -> (looking: Double, touching: Double, calls: [String]) {
+        lock.withLock { defer { looked = 0; touched = 0; calls = [] }; return (looked, touched, calls) }
     }
 
     var recent: [String] {
@@ -109,28 +125,34 @@ struct LoggedPhone: PhoneControl {
     let camera: Camera
 
     func observe(includeImage: Bool) async throws -> Observation {
-        var look = try await timed({ "look\(includeImage ? "" : ", elements only") (\($0.elements.count) elements)" }) {
+        var look = try await timed(includeImage ? "look" : "controls", looks: true, { "look\(includeImage ? "" : ", elements only") (\($0.elements.count) elements)" }) {
             try await phone.observe(includeImage: includeImage)
         }
         if includeImage { look.camera = await camera.photo() }
         return look
     }
 
+    func glimpse() async throws -> Data? {
+        try await timed("picture", looks: true, { _ in "glimpse" }) { try await phone.glimpse() }
+    }
+
     func perform(_ action: Action, decidedFrom observation: Observation) async throws {
         log.recordTap(action, on: observation)
-        try await timed({ ActionLine.format(action) }) { try await phone.perform(action, decidedFrom: observation) }
+        try await timed(String(ActionLine.format(action).prefix { $0 != " " }), { ActionLine.format(action) }) { try await phone.perform(action, decidedFrom: observation) }
     }
 
     func perform(taps: [Action], decidedFrom observation: Observation) async throws {
         for tap in taps { log.recordTap(tap, on: observation) }
-        try await timed({ "\(taps.count) taps together" }) { try await phone.perform(taps: taps, decidedFrom: observation) }
+        try await timed("taps", { "\(taps.count) taps together" }) { try await phone.perform(taps: taps, decidedFrom: observation) }
     }
 
-    private func timed<T>(_ what: (T) -> String, _ request: () async throws -> T) async throws -> T {
+    private func timed<T>(_ kind: String = "touch", looks: Bool = false, _ what: (T) -> String, _ request: () async throws -> T) async throws -> T {
         let began = Date()
         func milliseconds() -> Int { Int(Date().timeIntervalSince(began) * 1000) }
         do {
             let result = try await request()
+            let seconds = Date().timeIntervalSince(began)
+            log.addTime(looking: looks ? seconds : 0, touching: looks ? 0 : seconds, call: kind)
             log.add("  phone: \(what(result)) took \(milliseconds()) ms")
             return result
         } catch {

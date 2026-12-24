@@ -21,6 +21,8 @@ enum LocalCommand: Equatable {
     case scrollDown
     /// Reveal content further up the page.
     case scrollUp
+    case controlCenter
+    case notifications
 
     init?(utterance: String) {
         switch Self.normalised(utterance) {
@@ -34,6 +36,12 @@ enum LocalCommand: Equatable {
             self = .scrollDown
         case "scroll up", "اصعد", "اطلع فوق", "مرر لاعلى":
             self = .scrollUp
+        case "open control center", "open the control center", "open control centre", "open the control centre", "show control center", "control center", "control centre",
+             "افتح مركز التحكم", "مركز التحكم":
+            self = .controlCenter
+        case "open notifications", "open my notifications", "open the notifications", "show notifications", "show my notifications", "show me my notifications", "open notification center",
+             "open the notification center", "notification center", "افتح الاشعارات", "الاشعارات":
+            self = .notifications
         default:
             return nil
         }

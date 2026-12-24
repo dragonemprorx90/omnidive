@@ -373,6 +373,8 @@ final class Harness: @unchecked Sendable {
         // arrived in full, or the test holds it back on purpose.
         config.maxTapsTogether = 1
         config.tapGatherPause = 0
+        // Nor does an app open by its name alone: most tests ask the model to open one.
+        config.opensNamedApps = false
         configure(&config)
         let loop = AgentLoop(phone: phone, model: model, config: config, clock: loopClock ?? clock)
         self.loop = loop

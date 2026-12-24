@@ -27,9 +27,9 @@ import StardiveProtocol
 ///
 /// Arabic names are read too. They are compared without hamzas, vowel marks and a leading "the",
 /// so the lists hold that plain form: "ارسال" for "إرسال".
-enum RiskGate {
+public enum RiskGate {
     /// What is about to happen, when `action` needs a countdown; nil when it does not.
-    static func risk(of action: Action, in observation: Observation) -> String? {
+    public static func risk(of action: Action, in observation: Observation) -> String? {
         switch action {
         case .tap, .tapPoint, .hold:
             guard let target = observation.target(of: action), !isNeverRisky(target),

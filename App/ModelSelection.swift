@@ -38,6 +38,8 @@ extension ClaudeModel {
 
 enum ActionChoice: Equatable, RawRepresentable {
     case automatic
+    /// The live call to ChatGPT, which hears and sees by itself.
+    case live
     case model(String)
 
     /// The model to call with the user's own Claude key, or nil for OpenRouter.
@@ -50,6 +52,7 @@ enum ActionChoice: Equatable, RawRepresentable {
     init?(rawValue: String) {
         switch rawValue {
         case "automatic": self = .automatic
+        case "live": self = .live
         case "deepSeek": self = .model(ActionPreset.deepSeek.rawValue)
         case "terra": self = .model(ActionPreset.terra.rawValue)
         case "gemini": self = .model(ActionPreset.gemini.rawValue)
@@ -63,6 +66,7 @@ enum ActionChoice: Equatable, RawRepresentable {
     var rawValue: String {
         switch self {
         case .automatic: "automatic"
+        case .live: "live"
         case .model(let id): id
         }
     }

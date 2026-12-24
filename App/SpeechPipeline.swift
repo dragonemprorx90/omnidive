@@ -2,6 +2,7 @@
 import AVFoundation
 import SonioxSpeech
 import Speech
+import StardiveProtocol
 
 /// Turns microphone buffers into utterances using Apple Speech.
 ///
@@ -63,6 +64,9 @@ final class SpeechPipeline {
     private var endpoint: Timer?
     private var running = false
     private var began = Date()
+    /// A sentence that is over, waiting for the words the recogniser still owes.
+    private var closing: (request: SFSpeechAudioBufferRecognitionRequest, timeout: Timer)?
+    private static let longestClosing: TimeInterval = 1.2
     private var streak = FailureStreak()
     private(set) var onDevice = false
     /// The language on this iPhone doesn't work: Apple's servers get a try before giving up.
@@ -98,6 +102,8 @@ final class SpeechPipeline {
         running = false
         endpoint?.invalidate()
         endpoint = nil
+        closing?.timeout.invalidate()
+        closing = nil
         endRecognition()
         lock.withLock {
             listening = false
@@ -133,8 +139,8 @@ final class SpeechPipeline {
         request.shouldReportPartialResults = true
         onDevice = recognizer.supportsOnDeviceRecognition && !localFailed
         request.requiresOnDeviceRecognition = onDevice
-        // Its name, which would otherwise be written as a commoner word.
-        request.contextualStrings = ["Musa", "Hey Musa", "موسى"]
+        // Its name and those of apps, which would otherwise be written as commoner words.
+        request.contextualStrings = ["Musa", "Hey Musa", "موسى", "Control Center"] + KnownApps.bundleIDs.keys.map(\.capitalized)
 
         lock.withLock {
             held.forEach(request.append)
@@ -164,7 +170,9 @@ final class SpeechPipeline {
         lock.lock()
         let isCurrent = request === self.request
         lock.unlock()
-        guard running, isCurrent else { return }
+        guard running else { return }
+        if let closing, closing.request === request { return finishClosing(result: result, failed: error != nil) }
+        guard isCurrent else { return }
 
         if let result {
             // The metadata comes with the last result of a part; the text may begin anew after it.
@@ -205,9 +213,27 @@ final class SpeechPipeline {
         endpoint = timer
     }
 
+    /// The voice has stopped, but on a busy iPhone the recogniser runs behind it. It is told that the audio
+    /// is over and gets a moment for the rest; what is said meanwhile waits for the next recognition.
     private func finishUtterance() {
         endpoint?.invalidate()
         endpoint = nil
+        guard closing == nil, let last = lock.withLock({ defer { request = nil }; return request }) else { return }
+        let timeout = Timer(timeInterval: Self.longestClosing, repeats: false) { [weak self] _ in self?.deliver() }
+        RunLoop.main.add(timeout, forMode: .common)
+        closing = (last, timeout)
+        last.endAudio()
+    }
+
+    private func finishClosing(result: SFSpeechRecognitionResult?, failed: Bool) {
+        if let result, sentence.hear(result.bestTranscription.formattedString, closing: result.isFinal) { onPartial?(sentence.text) }
+        if failed || result?.isFinal == true { deliver() }
+    }
+
+    private func deliver() {
+        guard closing != nil else { return }
+        closing?.timeout.invalidate()
+        closing = nil
         let text = sentence.text
         sentence = SpokenSentence()
         if !text.isEmpty { onUtterance?(text) }

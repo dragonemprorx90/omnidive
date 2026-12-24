@@ -5,7 +5,7 @@ import UIKit
 /// The drawings are in EyeDrawings.swift.
 struct EyeStyle: Identifiable, Equatable {
     enum Group: String, CaseIterable {
-        case omni = "OmniDive", sharingan = "Sharingan", mangekyo = "Mangekyō Sharingan", eternal = "Eternal Mangekyō"
+        case omni = "Cursor Eyes", sharingan = "Sharingan", mangekyo = "Mangekyō Sharingan", eternal = "Eternal Mangekyō"
         case rinnegan = "Rinnegan", clan = "Byakugan & Other Eyes", sage = "Sage Mode", beast = "Tailed Beasts"
     }
 
@@ -32,10 +32,13 @@ struct EyeStyle: Identifiable, Equatable {
 
     static func == (one: EyeStyle, other: EyeStyle) -> Bool { one.id == other.id }
 
-    static func named(_ id: String?) -> EyeStyle { all.first { $0.id == id } ?? all[0] }
+    /// The one OmniDive starts with, which is also its icon.
+    static let first = "blades"
+
+    static func named(_ id: String?) -> EyeStyle { all.first { $0.id == id } ?? all.first { $0.id == first } ?? all[0] }
 
     /// Nil is the app's main icon. The names are listed in project.yml.
-    var iconName: String? { self == Self.all[0] ? nil : "Eye-\(id)" }
+    var iconName: String? { id == Self.first ? nil : "Eye-\(id)" }
     var image: UIImage { UIImage(named: "\(iconName ?? "AppIcon")60x60") ?? UIImage() }
 }
 

@@ -286,10 +286,64 @@ final class EarlyStartTests: XCTestCase {
         await h.say("No wait, Safari please.")
         await h.backToListening()
 
-        XCTAssertEqual(h.model.cancelledCalls.values, [0], "the first words of new speech interrupt")
+        // The second reply may be left unread at its end too, when the sentence ends just then.
+        XCTAssertEqual(h.model.cancelledCalls.values.first, 0, "the first words of new speech interrupt")
         XCTAssertEqual(h.instructions[1], "open Maps\nno wait Safari please")
         XCTAssertEqual(h.instructions.last, "open Maps\nNo wait, Safari please.")
         XCTAssertEqual(h.phone.performed.values, [.open(app: "Safari")])
+    }
+}
+
+/// "Open WhatsApp" needs neither eyes nor a model.
+final class NamedAppTests: XCTestCase {
+    private func harness(earlyStart: Bool = true) -> Harness { Harness { $0.startsWhileSpeaking = earlyStart; $0.opensNamedApps = true } }
+
+    func testAnAppIsOpenedWhileItsNameIsStillBeingSaid() async {
+        let h = harness()
+        await h.hear("open")
+        await h.hear("open whats")
+        try? await Task.sleep(nanoseconds: 20_000_000)
+        XCTAssertEqual(h.phone.looks.count, 0, "a look would only keep the phone busy")
+        await h.hear("open WhatsApp")
+        await eventually("the app") { h.phone.performed.values == [.open(app: "whatsapp")] }
+        await h.say("Open WhatsApp.")
+        await h.backToListening()
+        XCTAssertEqual(h.model.requests.count, 0)
+        XCTAssertEqual(h.phone.looks.count, 0)
+        XCTAssertEqual(h.metrics.values.map(\.outcome), [.done])
+    }
+
+    func testTheRestOfTheSentenceGoesToTheModel() async {
+        let h = harness()
+        h.model.reply(.done(summary: "Found Ali"))
+        await h.hear("open WhatsApp")
+        await eventually("the app") { h.phone.performed.count == 1 }
+        await h.say("Open WhatsApp and find Ali.")
+        await h.backToListening()
+        XCTAssertEqual(h.phone.performed.values, [.open(app: "whatsapp")], "once")
+        XCTAssertEqual(h.model.requests.values.last?.instruction, "Open WhatsApp and find Ali.")
+        XCTAssertEqual(h.model.requests.values.last?.history, [CompletedStep(action: .open(app: "whatsapp"))])
+    }
+
+    func testAMissingAppIsLeftToTheModel() async {
+        let h = harness(earlyStart: false)
+        h.phone.missingApps = ["whatsapp"]
+        h.model.reply(.say(text: "WhatsApp isn't here"), .done(summary: ""))
+        await h.say("Open WhatsApp")
+        await h.backToListening()
+        XCTAssertEqual(h.model.requests.count, 1)
+    }
+
+    func testControlCenterNeedsNoModel() async {
+        let h = harness(earlyStart: false)
+        await h.say("Open Control Center.")
+        await eventually("the drag") { h.phone.performed.count == 1 }
+        guard case .drag(let x, let y, let toX, let toY)? = h.phone.performed.values.first else { return XCTFail() }
+        XCTAssertEqual(x, toX)
+        XCTAssertLessThan(y, 5)
+        XCTAssertGreaterThan(toY, 300)
+        XCTAssertGreaterThan(x, Screens.home.width * 0.85)
+        XCTAssertEqual(h.model.requests.count, 0)
     }
 }
 

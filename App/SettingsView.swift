@@ -41,8 +41,18 @@ struct SettingsView: View {
                     ForEach(KeyProvider.allCases, id: \.self) { provider in
                         ProviderRow(provider: provider)
                     }
+                    NavigationLink {
+                        LiveAccountView()
+                    } label: {
+                        LabeledContent {
+                            Text(session.liveAccount.signedIn ? "Signed in" : "Sign in").foregroundStyle(.tint)
+                        } label: {
+                            Label("ChatGPT Live", systemImage: "phone.and.waveform")
+                        }
+                    }
+                    .accessibilityIdentifier("settings-live")
                 } header: {
-                    Text("API Keys")
+                    Text("Keys and Accounts")
                 } footer: {
                     Label("Keys are stored in this iPhone’s Keychain.", systemImage: "lock.fill")
                 }
@@ -147,6 +157,8 @@ struct SettingsView: View {
                 }
 
                 Section("Diagnostics") {
+                    NavigationLink("Speed") { SpeedView() }
+                        .accessibilityIdentifier("speed")
                     NavigationLink("Recent problems") { ProblemsView() }
                         .accessibilityIdentifier("recent-problems")
                     NavigationLink("Recent taps") { RecentTapsView() }

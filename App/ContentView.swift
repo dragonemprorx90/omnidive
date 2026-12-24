@@ -220,6 +220,7 @@ struct ModelPickers: View {
     private var actionTitle: String {
         switch session.actionChoice {
         case .automatic: "Automatic"
+        case .live: "ChatGPT Live"
         case .model(let id): session.actionCatalog.model(id).name
         }
     }
@@ -254,6 +255,7 @@ struct ModelPickers: View {
                 .onChange(of: session.canConfigure) { _, idle in
                     if !idle { showingActions = false }
                 }
+                if session.actionChoice != .live {
                 Divider()
                 LabeledContent {
                     Picker("Voice input", selection: $session.voiceChoice) {
@@ -286,6 +288,7 @@ struct ModelPickers: View {
                     }
                     .frame(minHeight: 48)
                 }
+                }
             }
             .pickerStyle(.menu)
             .buttonStyle(.borderless)
@@ -315,6 +318,7 @@ struct ModelPickers: View {
 
     private var hint: String {
         if session.isRunning { return "Stop the session to change models." }
+        if session.actionChoice == .live { return "ChatGPT hears you directly and sees your screen while a session runs. It answers as text. If it isn’t available, Claude takes over." }
         switch session.voiceChoice {
         case .automatic: return "Automatic uses Soniox when a key is available, otherwise Apple Speech."
         case .apple: return SpeechPipeline.worksOffline

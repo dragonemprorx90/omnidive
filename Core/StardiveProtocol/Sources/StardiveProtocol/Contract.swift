@@ -169,9 +169,15 @@ public protocol PhoneControl: Sendable {
     /// them in one go does: that costs little more than one tap. Either all are sent or, when
     /// this throws, it is unknown how many were.
     func perform(taps: [Action], decidedFrom observation: Observation) async throws
+
+    /// Only the picture of the screen, a JPEG at one pixel per point. Far quicker than reading the
+    /// elements, so it is how the loop tells whether a look still holds. Nil: this phone has no such way.
+    func glimpse() async throws -> Data?
 }
 
 public extension PhoneControl {
+    func glimpse() async throws -> Data? { nil }
+
     /// One at a time, for a phone with no faster way.
     func perform(taps: [Action], decidedFrom observation: Observation) async throws {
         for tap in taps { try await perform(tap, decidedFrom: observation) }

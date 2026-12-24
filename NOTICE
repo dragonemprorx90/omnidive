@@ -23,3 +23,8 @@ licensed under the Apache License, Version 2.0. A modified copy is in vendor/iCT
 commit it was taken from and every change made to it are described in vendor/VENDORED.md,
 and each changed file says so in its first line. iCTRL's licence is in vendor/iCTRL/LICENSE
 and its own third-party acknowledgements are in vendor/iCTRL/NOTICE.md.
+
+The live call (Core/LiveCall and App/Live) holds and follows code of Skydive for iOS
+(https://github.com/JuanQuenga/skydive-ios, at commit 1045601), from cell-use: Copyright 2026 Raynan
+Wuyep and cell-use contributors, Apache License, Version 2.0. The files say so in their first lines.
+WebRTC, as packaged by https://github.com/stasel/WebRTC: see docs/WebRTC-LICENSE.txt.

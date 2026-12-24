@@ -64,7 +64,10 @@ struct VoiceScreen: View {
                     round(camera.isOn ? "Turn camera off" : "Show it something", camera.isOn ? "camera.fill" : "camera", lit: camera.isOn) {
                         Task { await camera.toggle() }
                     }
-                    .disabled(!session.isRunning)
+                    // The live call has room for one picture, the screen.
+                    .disabled(!session.isRunning || session.isLive)
+                    .opacity(session.isLive ? 0 : 1)
+                    .accessibilityHidden(session.isLive)
                     .accessibilityIdentifier("camera")
                     round("Stop", "xmark") { Task { await session.stop() } }
                         .disabled(session.isStopping)
@@ -102,6 +105,7 @@ struct VoiceScreen: View {
     private var prompt: String {
         if !camera.problem.isEmpty { return camera.problem }
         if !session.heard.isEmpty { return session.heard }
+        if session.isLive { return "Say what you want done. You can interrupt any time." }
         return camera.isOn ? "Ask about what you see." : "Say what you want done, or “open your eyes”."
     }
 

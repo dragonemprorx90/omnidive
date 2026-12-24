@@ -42,6 +42,8 @@ public struct ChatCompletionsActionModel: ActionModel {
         public var api: API
         /// Added to the system prompt: how to word replies.
         public var replyStyle = ""
+        /// What to tell the model about the phone, chosen by the instruction.
+        public var guide: PhoneGuide?
 
         public init(
             endpoint: URL,
@@ -121,7 +123,7 @@ public struct ChatCompletionsActionModel: ActionModel {
         var request = request
         if !configuration.sendsScreenshot { request.observation.camera = nil }
         if configuration.api == .claude { return try makeClaudeRequest(for: request) }
-        let text = ActionPrompt.userText(for: request, coordinates: configuration.coordinates)
+        let text = guidance(for: request) + ActionPrompt.userText(for: request, coordinates: configuration.coordinates)
         let pictures = pictures(in: request).map { jpeg -> JSONValue in
             ["type": "image_url", "image_url": ["url": .string("data:image/jpeg;base64," + jpeg.base64EncodedString())]]
         }
@@ -145,6 +147,20 @@ public struct ChatCompletionsActionModel: ActionModel {
         return urlRequest
     }
 
+    /// Whether one of the latest steps failed or changed nothing.
+    private static func isStuck(_ history: [CompletedStep]) -> Bool {
+        history.suffix(2).contains { step in ["failed", "not tapped", "touch sent"].contains { step.outcome.hasPrefix($0) } }
+    }
+
+    private func guidance(for request: ModelRequest) -> String {
+        // Of half a sentence only the obvious first step is wanted.
+        guard let guide = configuration.guide, !request.sentenceUnfinished, request.shown == nil else { return "" }
+        let pages = guide.pages(for: request.instruction, app: request.observation.appBundleID, stuck: Self.isStuck(request.history))
+        guard !pages.isEmpty else { return "" }
+        return "From the iPhone guide (general help; the screen itself is always right, and names can differ a little):\n"
+            + pages.map { "- \($0.text)\n" }.joined() + "\n"
+    }
+
     /// The screenshot, then the camera's photo, which `ActionPrompt.userText` calls the last picture.
     private func pictures(in request: ModelRequest) -> [Data] {
         guard configuration.sendsScreenshot else { return [] }
@@ -156,7 +172,7 @@ public struct ChatCompletionsActionModel: ActionModel {
         var content = pictures(in: request).map { jpeg -> JSONValue in
             ["type": "image", "source": ["type": "base64", "media_type": "image/jpeg", "data": .string(jpeg.base64EncodedString())]]
         }
-        content.append(["type": "text", "text": .string(ActionPrompt.userText(for: request, coordinates: configuration.coordinates))])
+        content.append(["type": "text", "text": .string(guidance(for: request) + ActionPrompt.userText(for: request, coordinates: configuration.coordinates))])
         var body: [String: JSONValue] = [
             "model": .string(configuration.model),
             "stream": true,
@@ -168,6 +184,9 @@ public struct ChatCompletionsActionModel: ActionModel {
             "messages": [["role": "user", "content": .array(content)]],
         ]
         body.merge(configuration.extraBody) { _, extra in extra }
+        // Half a sentence only needs the obvious next step, and quickly. The other models can't stop thinking.
+        if request.sentenceUnfinished, configuration.model == ClaudeModel.haiku.rawValue,
+           body["output_config"] != ["effort": "xhigh"], body["output_config"] != ["effort": "max"] { body["thinking"] = ["type": "disabled"] }
 
         var urlRequest = URLRequest(url: configuration.endpoint, timeoutInterval: configuration.timeout)
         urlRequest.httpMethod = "POST"

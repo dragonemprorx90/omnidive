@@ -10,6 +10,12 @@ of what you tell it about yourself (kept on the iPhone, sent to your AI model wi
 commands, long tasks that keep going (such as a game against the computer), a mode that
 listens only after "Musa", commands in English or Arabic, and starting from Back Tap, Shortcuts or a widget.
 
+Since 1.5.0 it is the same app as [NanoDive](https://github.com/dragonemprorx90/nanodive), under its own name: it
+opens apps by name at once, has a guide to iOS 18 and popular apps (159 pages, of which the AI gets the few that fit), a
+Speed page, and an optional live call to ChatGPT, taken from
+[Skydive for iOS](https://github.com/JuanQuenga/skydive-ios). That call is unofficial, needs a ChatGPT plan with Skydive, and
+sends the microphone and the whole screen to OpenAI while it runs.
+
 ## Install with SideStore
 
 1. In SideStore, open **Sources**, tap **+** and paste:
