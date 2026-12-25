@@ -21,8 +21,9 @@ sends the microphone and the whole screen to OpenAI while it runs.
 1. In SideStore, open **Sources**, tap **+** and paste:
    `https://raw.githubusercontent.com/dragonemprorx90/omnidive/main/apps.json`
 2. Install **OmniDive**. New versions then show up in SideStore as updates.
-3. Install the runner, which does the tapping: [iCTRLUITests-Runner.ipa](https://github.com/DanielOu1208/stardive/releases/latest/download/iCTRLUITests-Runner.ipa)
-   from Stardive's release. It needs the Developer Disk Image, mounted again after every restart;
+3. Add the runner's own source the same way and install **iCTRL Runner**, which does the tapping:
+   `https://raw.githubusercontent.com/dragonemprorx90/omnidive/main/runner.json`
+   It needs the Developer Disk Image, mounted again after every restart;
    [iCTRL's guide](vendor/iCTRL/README.md) explains how.
 4. Add your key in OmniDive's Settings.
 
@@ -32,6 +33,7 @@ Use it only on your own phone. It can tap, type and send as you; risky actions w
 
 [Stardive's README](docs/STARDIVE.md) covers how it works and building from source.
 `tools/release.sh 1.0.1 "What changed"` builds the IPA and updates `apps.json`; add `--publish` to release it.
+`tools/runner.sh 1.1.0 "What changed"` does the same for the runner and `runner.json`.
 
 ## License
 
